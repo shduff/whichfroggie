@@ -1,8 +1,8 @@
 function fetchLocalStorage(key) {
-	if (localStorage.getItem(key) === null) {
+	if (localStorage.getItem("whichfroggie:" + key) === null) {
 		return "";
 	} else {
-		return localStorage.getItem(key);
+		return localStorage.getItem("whichfroggie:" + key);
 	}
 }
 
@@ -30,10 +30,10 @@ function releaseNewJournalEntry(currPrompt=false) {
 			.getElementById("disabled-journal-button-alert")
 			.classList.toggle("invisible");
 		document.getElementById("journal-button").removeAttribute("disabled");
-		localStorage.setItem("lastSubmitTime", getCurrentTime());
+		localStorage.setItem("whichfroggie:lastSubmitTime", getCurrentTime());
 		updateJournalPage(fetchLocalStorage("cycleStep"),currPrompt);
 		clearTimeout(Number(fetchLocalStorage("intervalID")));
-		localStorage.removeItem("intervalID");
+		localStorage.removeItem("whichfroggie:intervalID");
 	}
 }
 
@@ -48,34 +48,37 @@ function isRepeatPrompt(newPromptNum) {
 // A function that will update the journal when a new prompt response is submitted and when the page is reloaded
 function updateJournalPage(cycleStep, currPrompt=false) {
 	let currFrogType = fetchLocalStorage("frogType");
-	if (eval(cycleStep) >= 8) {
+	if (Number(cycleStep) >= 8) {
 		document.getElementById("frog-hidden-title").classList.add("invisible");
 		document.getElementById("frog-reveal-title").classList.remove("invisible");
 		document.getElementById("skip-ahead-text").classList.add("invisible");
 	}
 	if (currPrompt) {
-		// console.log(prompts[eval(fetchLocalStorage("currPrompt"))]);
-		document.getElementById("prompt").innerHTML = prompts[eval(fetchLocalStorage("currPrompt"))];
+		// console.log(prompts[Number(fetchLocalStorage("currPrompt"))]);
+		document.getElementById("prompt").innerHTML = prompts[Number(fetchLocalStorage("currPrompt"))];
 	} else {
+		if (new Set(fetchLocalStorage("pastPrompts").split(",").filter(Boolean)).size >= prompts.length) {
+			localStorage.removeItem("whichfroggie:pastPrompts");
+		}
 		let randomPrompt = Math.floor(Math.random() * Object.keys(prompts).length);
 		while (isRepeatPrompt(randomPrompt)) {
 			randomPrompt = Math.floor(Math.random() * Object.keys(prompts).length);
 		}
-		localStorage.setItem("currPrompt", randomPrompt);
-		localStorage.setItem("pastPrompts", fetchLocalStorage("pastPrompts") + randomPrompt + ",");
+		localStorage.setItem("whichfroggie:currPrompt", randomPrompt);
+		localStorage.setItem("whichfroggie:pastPrompts", fetchLocalStorage("pastPrompts") + randomPrompt + ",");
 		document.getElementById("prompt").innerHTML = prompts[randomPrompt];
 	};
 	frogImgs = allFrogImgs[currFrogType];
 	// console.log(frogImgs)
 	document.getElementById("frog-img").src =
-		eval(cycleStep) <= 8 ? frogImgs[eval(cycleStep)] : frogImgs[8];
+		Number(cycleStep) <= 8 ? frogImgs[Number(cycleStep)] : frogImgs[8];
 	let randomFrogFact = Math.ceil(
 		Math.random() * Object.keys(frogFacts).length
 	);
 	document.getElementById("frog-fact").innerHTML =
-		eval(cycleStep) < 8 ? frogFacts[randomFrogFact] : getCurrFrogDesc();
+		Number(cycleStep) < 8 ? frogFacts[randomFrogFact] : getCurrFrogDesc();
 	// With the user's frogType
-	if (eval(fetchLocalStorage("cycleStep")) >= 8) {
+	if (Number(fetchLocalStorage("cycleStep")) >= 8) {
 		document.getElementById("frogType").innerHTML = frogNames[currFrogType];
 		document
 			.getElementById("frog-link")
@@ -91,7 +94,9 @@ function createQuiz(data) {
 
 	function reset() {
 		// Clear all information in localStorage
-		localStorage.clear();
+		for (const key of ["frogType","lastSubmitTime","cycleStep","intervalID","pastPrompts","currPrompt","journal"]) {
+			localStorage.removeItem("whichfroggie:" + key);
+		}
 		// Swap the view back to the quiz
 		quizContainer.classList.remove("invisible");
 		journalContainer.classList.add("invisible");
@@ -129,9 +134,9 @@ function createQuiz(data) {
 		.getElementById("evolve-frog")
 		.addEventListener("click", function () {
 			console.log("cycleStep is ", fetchLocalStorage("cycleStep"));
-			if (eval(fetchLocalStorage("cycleStep")) < 8) {
+			if (Number(fetchLocalStorage("cycleStep")) < 8) {
 				console.log("cycleStep is less than 8");
-				localStorage.setItem("cycleStep", "8");
+				localStorage.setItem("whichfroggie:cycleStep", "8");
 				updateJournalPage(fetchLocalStorage("cycleStep"), fetchLocalStorage("currPrompt"));
 				document.getElementById("skip-ahead-text").classList.add("invisible");
 			}
@@ -139,7 +144,7 @@ function createQuiz(data) {
 
 	///////////////////////////////////////////////////////////
 	//
-	// Generating the frog quiz using AirTable info
+	// Generating the frog quiz from local data
 	//
 	///////////////////////////////////////////////////////////
 
@@ -223,7 +228,7 @@ function createQuiz(data) {
 
 	// With all that data available, we're now going to start effectively saving state
 	// If there's no info in localStorage
-	if (localStorage.length == 0) {
+	if (!Object.hasOwn(frogNames, fetchLocalStorage("frogType"))) {
 		// Then reset the app
 		reset();
 		// If there is info in localStorage
@@ -250,7 +255,7 @@ function createQuiz(data) {
 	// When the quiz's submit button is pressed
 	quizButton.addEventListener("click", function (b) {
 		// Set the cycleStep to 1
-		localStorage.setItem("cycleStep", "1");
+		localStorage.setItem("whichfroggie:cycleStep", "1");
 		// Grab all the user's answers
 		let answers = Array.from(document.querySelectorAll("input:checked"));
 		// Create an emty list to collect which frog to score
@@ -271,7 +276,7 @@ function createQuiz(data) {
 			a[1] > b[1] ? a : b
 		)[0];
 		// Then save the frog type in localStorage
-		localStorage.setItem("frogType", frogType);
+		localStorage.setItem("whichfroggie:frogType", frogType);
 		// Update the journal page with the current frog image, fact, and journal prompt
 		updateJournalPage(fetchLocalStorage("cycleStep"));
 		// And continue to update the journal whenever the page is reloaded
@@ -314,21 +319,19 @@ function createQuiz(data) {
 			b.srcElement.previousElementSibling.value = "";
 			let entryContent = document.createElement("p");
 			entryContent.classList.add("entry");
-			entryContent.innerHTML = content;
+			entryContent.textContent = content;
 
 			// Store the date into local storage by appending to a string we can decode when you return to the page, so the current state can persist
 			let journalStorage = fetchLocalStorage("journal");
 			let newJournalStorageEntry =
 				entryHeader.outerHTML + entryContent.outerHTML;
-			localStorage.setItem(
-				"journal",
+			localStorage.setItem("whichfroggie:journal",
 				newJournalStorageEntry + journalStorage
 			);
 
 			// While we're saving state, also log which step in the frog evolution cycle we're on so we can return to it
-			localStorage.setItem(
-				"cycleStep",
-				eval(fetchLocalStorage("cycleStep")) + 1
+			localStorage.setItem("whichfroggie:cycleStep",
+				Number(fetchLocalStorage("cycleStep")) + 1
 			);
 
 			//Then grab the whole log and prepend this new entry
@@ -340,8 +343,8 @@ function createQuiz(data) {
 			log.prepend(entry);
 
 			// Progress to the next frog image + cycleFact, until you reach the last frog
-			if (eval(fetchLocalStorage("cycleStep")) < 8) {
-				frogImgDiv.src = frogImgs[eval(fetchLocalStorage("cycleStep"))];
+			if (Number(fetchLocalStorage("cycleStep")) < 8) {
+				frogImgDiv.src = frogImgs[Number(fetchLocalStorage("cycleStep"))];
 				let randomFrogFact =
 					Math.floor(Math.random() * Object.keys(frogFacts).length) +
 					1;
@@ -359,10 +362,10 @@ function createQuiz(data) {
 				.getElementById("disabled-journal-button-alert")
 				.classList.toggle("invisible");
 			// Store the current time in local storage
-			localStorage.setItem("lastSubmitTime", getCurrentTime());
+			localStorage.setItem("whichfroggie:lastSubmitTime", getCurrentTime());
 			// Then set a timer that compares current time to previous time til different
 			let currIntervalID = setInterval(releaseNewJournalEntry, 500);
-			localStorage.setItem("intervalID", currIntervalID);
+			localStorage.setItem("whichfroggie:intervalID", currIntervalID);
 		}
 		
 	});

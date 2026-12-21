@@ -5,9 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="favicon.png" type="image/x-icon" />
 		<link rel="stylesheet" href="style.css" />
-		<script src="airtable.browser.js"></script>
-		<script src="data.js"></script>
-		<script src="script.js"></script>
+		<script src="data.js?v=2"></script>
+		<script src="script.js?v=2"></script>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
@@ -54,7 +53,7 @@
 			</section>
 			<section id="frog-panel">
 				<div id="frog-content">
-					<img id="frog-img" src="" />
+					<img id="frog-img" alt="Your evolving frog" />
 					<h3>Did you know?!</h3>
 					<p id="frog-fact"></p>
 					<a id="frog-link" href=""></a>
@@ -78,6 +77,10 @@
 				fetchData((data) => {
 					clearTimeout(timer);
 					status.remove();
+					const image = document.getElementById("frog-img");
+					image.onerror = () => {
+						if (!image.src.endsWith("/favicon.png")) image.src = "favicon.png";
+					};
 					createQuiz(data);
 					// If there is an uncleared setInterval, which means an Interval should be going
 					if (fetchLocalStorage("intervalID") !== "") {
@@ -93,7 +96,7 @@
 						) {
 							// Then release a new journal entry
 							releaseNewJournalEntry(fetchLocalStorage("currPrompt"));
-							localStorage.removeItem("intervalID");
+							localStorage.removeItem("whichfroggie:intervalID");
 							// If the date is not "less than"/after the last submitted time
 						} else {
 							// Then set a timer that compares current time to previous time til different
@@ -102,7 +105,7 @@
 								500
 							);
 							// And update the intervalID stored in localStorage
-							localStorage.setItem("intervalID", currIntervalID);
+							localStorage.setItem("whichfroggie:intervalID", currIntervalID);
 							// console.log(
 							// 	"timeout is set. the lastSubmitTime is ",
 							// 	fetchLocalStorage("lastSubmitTime"),
