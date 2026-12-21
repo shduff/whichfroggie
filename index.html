@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,10 +18,12 @@
 	</head>
 	<body>
 		<div id="quiz-container" class="container">
+			<img class="mascot" src="favicon.png" alt="" />
 			<h1>What kind of frog are you?</h1>
 			<p class="intro">
 				Take this quiz to find out what kind of frog you are most like, based on your personality traits. Once you finish the quiz, you'll be asked to reflect and journal, connecting with your inner frog and evolving your frog over the course of a week. Only then—unless you decide to skip ahead!—will your final frog form be revealed!
 			</p>
+			<p id="quiz-status" role="status">Loading questions…</p>
 		</div>
 
 		<div id="journal-container" class="container invisible">
@@ -40,8 +42,8 @@
 				</div>
 				<div id="journal-prompt">
 					<h2><label id="prompt" for="prompt-response"></label></h2>
-					<textarea name="prompt-response"></textarea>
-					<button id="journal-button" value="submit">submit</button>
+					<textarea id="prompt-response" name="prompt-response"></textarea>
+					<button id="journal-button" value="submit">Save entry</button>
 					<div id="disabled-journal-button-alert" class="invisible">
 						<p>
 							⏳ A new journal prompt will be available tomorrow.
@@ -69,7 +71,13 @@
 
 		<script>
 			window.addEventListener("load", function () {
+				const status = document.getElementById("quiz-status");
+				const timer = setTimeout(() => {
+					status.textContent = "The quiz couldn’t load. Please try again later.";
+				}, 12000);
 				fetchData((data) => {
+					clearTimeout(timer);
+					status.remove();
 					createQuiz(data);
 					// If there is an uncleared setInterval, which means an Interval should be going
 					if (fetchLocalStorage("intervalID") !== "") {

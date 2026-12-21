@@ -163,12 +163,12 @@ function createQuiz(data) {
 	qButton.setAttribute("value", "submit");
 	qButton.setAttribute("disabled", true);
 	qButton.id = "quiz-button";
-	qButton.innerHTML = "submit";
+	qButton.innerHTML = "Start my frog journal";
 	let qButtonAlertDiv = document.createElement("div");
 	qButtonAlertDiv.id = "disabled-quiz-button-alert";
 	let qButtonAlertText = document.createElement("p");
 	qButtonAlertText.innerHTML =
-		"✔️ You have to answer all the questions before submitting!";
+		"Choose one answer for each question to continue.";
 	qButtonAlertDiv.append(qButtonAlertText);
 
 	// Go through each of the quiz questions
@@ -191,7 +191,6 @@ function createQuiz(data) {
 			if (q["answer" + j] != undefined) {
 				// And make the answers labeled radio buttons
 				let qLabel = document.createElement("label");
-				qLabel.setAttribute("for", "q" + n);
 				qLabel.innerHTML = q["answer" + j];
 
 				let qRadio = document.createElement("input");
